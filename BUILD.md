@@ -92,6 +92,16 @@ usb 1-1: SerialNumber: 000
 
 The pinouts used by the firmware are shown in the [schematic](pcb/pico1541_schematic.pdf).
 
+## Direct Wiring
+
+The firmware normally expects the inverting drivers and level shifters shown in the schematic.  The `direct-wire` feature is for connecting a **3.3V** device, such as another microcontroller emulating a drive, straight to the Pico's pins instead.  Each output pin then inverts its own signal and acts as an open drain output with a pull-up.  Do not use it with a real Commodore drive, whose bus is 5V.
+
+```bash
+cargo build --release --bin pico1541 --features xum1541,pico2,direct-wire --target thumbv8m.main-none-eabihf
+```
+
+The output pins (ATN 12, CLK 11, DATA 13) and input pins (ATN 17, CLK 19, DATA 20) can be joined in pairs to make a shared bus.  Alternatively, if the device has separate inputs and outputs, wire outputs to inputs in each direction.  The standard protocol only reads the lines the drive is pulling, so this works too.
+
 ## WiFi Support
 
 There is no need to build a different image to include WiFi support.  The firmware will detect whether it's running on a Pico W (or Pico 2 W) variants, and includes WiFi support automatically if so.

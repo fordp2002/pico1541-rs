@@ -18,6 +18,9 @@ compatibility = []
 extended = []
 pico = [ "embassy-rp/rp2040", "task-watchdog/rp2040-embassy" ]
 pico2 = [ "embassy-rp/rp235xa", "task-watchdog/rp2350-embassy" ]
+# For an IEC device wired straight to the Pico's pins, at 3.3V, with no
+# inverting drivers.  See BUILD.md.  Off by default.
+direct-wire = []
 
 [lib]
 name = "pico1541_rs"

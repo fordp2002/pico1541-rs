@@ -96,6 +96,19 @@ impl Line {
         output.set_pull(Pull::None);
         output.set_as_input();
 
+        // With no inverting driver after the output pin, have the pin invert
+        // its own output instead, so that set() still pulls the line low.
+        // release() makes the pin an input, and the pull-up lets it rise, so
+        // the pin acts as an open drain output.
+        #[cfg(feature = "direct-wire")]
+        {
+            output.set_pull(Pull::Up);
+            embassy_rp::pac::IO_BANK0
+                .gpio(output_pin_num as usize)
+                .ctrl()
+                .modify(|w| w.set_outover(embassy_rp::pac::io::vals::Outover::INVERT));
+        }
+
         // Create the Line.
         Self {
             input_pin_num,
