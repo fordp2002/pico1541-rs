@@ -851,9 +851,14 @@ impl ProtocolHandler {
                     debug!("IN transfer complete ({})", response);
 
                     // Do not send a response in the IN/read case, as one is
-                    // not supported by the protocol.  Instead, if the last
-                    // data sent wasn't 1-63 bytes, send a zero length packet.
-                    if sent == 0 || sent == MAX_EP_PACKET_SIZE_USIZE {
+                    // not supported by the protocol.  Instead, if there were
+                    // fewer bytes than the host asked for, and the last data
+                    // sent wasn't 1-63 bytes, send a zero length packet.  If
+                    // the host got all that it asked for, it isn't waiting for
+                    // one, and would take it for the next command's Status.
+                    if guard.remaining_bytes() > 0
+                        && (sent == 0 || sent == MAX_EP_PACKET_SIZE_USIZE)
+                    {
                         let _ = self
                             .write_ep
                             .write(&[])
