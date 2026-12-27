@@ -877,6 +877,13 @@ impl ProtocolHandler {
     // See if there's any data in WRITE_DATA_CHANNEL from Bulk for us to
     // process.
     async fn handle_out_data(&mut self) {
+        // The host may send its next command before the last one has finished:
+        // OUT transfers other than CBM ones have no Status to wait for.  Such
+        // a command stays in the channel until then.
+        if !Self::ready_for_out_data().await {
+            return;
+        }
+
         // See if there's any data on Channel
         if let Ok((size, data)) = WRITE_DATA_CHANNEL.try_receive() {
             trace!("Received data from channel: {:?}", data);
@@ -892,6 +899,17 @@ impl ProtocolHandler {
             }
         } else {
             // No data
+        }
+    }
+
+    // Whether what the host sends next can be handled now: either it is more
+    // data for an OUT transfer, or a new command with nothing in progress.
+    async fn ready_for_out_data() -> bool {
+        let guard = USB_DATA_TRANSFER.lock().await;
+        match guard.direction() {
+            Some(Direction::Out) => guard.remaining_bytes() > 0,
+            Some(Direction::In) => false,
+            None => !driver_in_use(),
         }
     }
 
